@@ -5,13 +5,13 @@
     <application
         android:allowBackup="true"
         android:label="XworldHub"
-        android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.NoActionBar">
+        android:theme="@android:style/Theme.Material.NoActionBar"
+        android:supportsRtl="true">
 
         <activity
             android:name=".MainActivity"
-            android:screenOrientation="landscape"
-            android:exported="true">
+            android:exported="true"
+            android:screenOrientation="landscape">
 
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -19,5 +19,7 @@
             </intent-filter>
 
         </activity>
+
     </application>
+
 </manifest>
