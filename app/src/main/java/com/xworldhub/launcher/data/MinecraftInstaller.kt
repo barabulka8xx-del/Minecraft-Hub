@@ -83,8 +83,10 @@ class MinecraftInstaller(private val context: Context) {
 
         libraryTasks.forEachIndexed { index, task ->
             val (url, target) = task
-            if (!target.isFile) {
-                val sha = libraryShaForPath(metadata, target)
+            val sha = libraryShaForPath(metadata, target)
+            val existingIsValid = target.isFile && (sha.isNullOrBlank() || sha1(target).equals(sha, true))
+            if (!existingIsValid) {
+                if (target.exists()) target.delete()
                 downloadVerified(url, target, sha)
                 librariesDownloaded++
             }
@@ -110,7 +112,8 @@ class MinecraftInstaller(private val context: Context) {
             val hash = item.getString("hash")
             if (hash.length >= 2) {
                 val target = File(File(assetsRoot, "objects"), hash.substring(0, 2) + "/" + hash)
-                if (!target.isFile) assetTasks +=
+                val existingIsValid = target.isFile && sha1(target).equals(hash, true)
+                if (!existingIsValid) assetTasks +=
                     "https://resources.download.minecraft.net/${hash.substring(0, 2)}/$hash" to target
             }
         }
