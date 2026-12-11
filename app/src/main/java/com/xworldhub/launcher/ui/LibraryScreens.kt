@@ -108,9 +108,9 @@ fun WorldsScreen(repository: LauncherDataRepository) {
         if (uri != null) scope.launch {
             busy = true
             try {
-                repository.importWorldArchive(uri)
+                worlds = repository.importWorldArchive(uri)
+                backups = repository.backups()
                 status = "Мир импортирован."
-                refresh()
             } catch (e: Exception) { status = e.message }
             finally { busy = false }
         }
