@@ -101,7 +101,12 @@ class MinecraftInstaller(private val context: Context) {
             "В метаданных отсутствует индекс игровых ресурсов."
         }
         val indexFile = File(File(assetsRoot, "indexes"), "$assetIndexId.json")
-        if (!indexFile.isFile) downloadVerified(assetIndexUrl, indexFile, assetIndex.optString("sha1"))
+        val indexSha1 = assetIndex.optString("sha1")
+        val indexIsValid = indexFile.isFile && (indexSha1.isBlank() || sha1(indexFile).equals(indexSha1, true))
+        if (!indexIsValid) {
+            if (indexFile.exists()) indexFile.delete()
+            downloadVerified(assetIndexUrl, indexFile, indexSha1)
+        }
         val indexJson = JSONObject(indexFile.readText())
         val objects = indexJson.optJSONObject("objects") ?: JSONObject()
         val assetTasks = mutableListOf<Pair<String, File>>()
