@@ -81,10 +81,11 @@ class ModrinthRepository(context: Context) {
         val mrpack = (0 until files.length()).map { files.getJSONObject(it) }
             .firstOrNull { it.optString("filename").endsWith(".mrpack", true) }
             ?: error("У сборки нет файла .mrpack.")
-        val archive = File(modsDirectory, "${project.slug}.mrpack")
+        val safeSlug = project.slug.replace(Regex("[^A-Za-z0-9._-]"), "_").take(80)
+        val archive = File(modsDirectory, "$safeSlug.mrpack")
         modsDirectory.mkdirs()
         download(mrpack.getString("url"), archive)
-        val packRoot = File(File(contextFilesRoot(), "modpacks"), project.slug).apply { mkdirs() }
+        val packRoot = File(File(contextFilesRoot(), "modpacks"), safeSlug).apply { mkdirs() }
         val manifestBytes = java.io.ByteArrayOutputStream()
         ZipInputStream(archive.inputStream().buffered()).use { zip ->
             while (true) {
