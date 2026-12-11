@@ -24,6 +24,7 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
     var query by remember { mutableStateOf("") }
     var projects by remember { mutableStateOf(emptyList<ModrinthProject>()) }
     var loader by remember { mutableStateOf("fabric") }
+    var projectType by remember { mutableStateOf("Моды") }
     var expanded by remember { mutableStateOf(false) }
     var searching by remember { mutableStateOf(false) }
     var downloading by remember { mutableStateOf<String?>(null) }
@@ -31,6 +32,12 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
     var error by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
+            listOf("Моды", "Модпаки").forEach { type ->
+                FilterChip(selected = projectType == type, onClick = { projectType = type; projects = emptyList() },
+                    label = { Text(type) })
+            }
+        }
         Row(verticalAlignment = Alignment.CenterVertically) {
             OutlinedTextField(
                 value = query, onValueChange = { query = it }, singleLine = true,
@@ -41,7 +48,7 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
             Button(enabled = !searching && query.isNotBlank(), onClick = {
                 searching = true; error = null; status = null
                 scope.launch {
-                    try { projects = repository.searchMods(query) }
+                    try { projects = if (projectType == "Модпаки") repository.searchModpacks(query) else repository.searchMods(query) }
                     catch (e: Exception) { error = e.message }
                     finally { searching = false }
                 }
@@ -51,11 +58,13 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Minecraft: ${selectedVersion ?: "не выбрана"}", color = Color(0xFFAAA8B8), fontSize = 11.sp)
             Spacer(Modifier.weight(1f))
-            Box {
-                TextButton(onClick = { expanded = true }) { Text("Загрузчик: ${loader.uppercase()}") }
-                DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-                    listOf("fabric", "forge", "neoforge", "quilt").forEach { item ->
-                        DropdownMenuItem(text = { Text(item.uppercase()) }, onClick = { loader = item; expanded = false })
+            if (projectType == "Моды") {
+                Box {
+                    TextButton(onClick = { expanded = true }) { Text("Загрузчик: ${loader.uppercase()}") }
+                    DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
+                        listOf("fabric", "forge", "neoforge", "quilt").forEach { item ->
+                            DropdownMenuItem(text = { Text(item.uppercase()) }, onClick = { loader = item; expanded = false })
+                        }
                     }
                 }
             }
@@ -81,8 +90,13 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
                             downloading = project.id; error = null; status = null
                             scope.launch {
                                 try {
-                                    val result = repository.downloadLatestCompatible(project, selectedVersion.orEmpty(), loader)
-                                    status = "Скачан ${result.file.name} (${result.versionName})"
+                                    if (projectType == "Модпаки") {
+                                        val folder = repository.downloadModpack(project, selectedVersion.orEmpty())
+                                        status = "Сборка загружена в ${folder.name}. Её файлы пока не подключены к игровому профилю автоматически."
+                                    } else {
+                                        val result = repository.downloadLatestCompatible(project, selectedVersion.orEmpty(), loader)
+                                        status = "Скачан ${result.file.name} (${result.versionName})"
+                                    }
                                 } catch (e: Exception) { error = e.message }
                                 finally { downloading = null }
                             }
@@ -93,7 +107,7 @@ fun ModrinthCatalogScreen(repository: ModrinthRepository, selectedVersion: Strin
                 }
             }
         }
-        Text("Каталог Modrinth. Перед запуском проверь, что моды собраны под один загрузчик и одну версию игры.",
+        Text("Каталог Modrinth. Моды устанавливаются в общую папку mods; .mrpack сохраняется отдельно и требует привязки к профилю перед запуском.",
             color = Color(0xFFAAA8B8), fontSize = 10.sp)
     }
 }
