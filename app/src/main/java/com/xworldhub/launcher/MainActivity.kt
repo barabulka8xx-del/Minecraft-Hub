@@ -40,7 +40,16 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val repository = MojangVersionRepository(applicationContext)
-        setContent { XworldHubApp(repository) }
+        val dataRepository = LauncherDataRepository(applicationContext)
+        val installer = MinecraftInstaller(applicationContext)
+        val logRepository = LauncherLogRepository(applicationContext)
+        val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
+        Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
+            logRepository.write("Uncaught exception on ${thread.name}", throwable)
+            previousHandler?.uncaughtException(thread, throwable)
+        }
+        logRepository.write("XworldHub started")
+        setContent { XworldHubApp(repository, dataRepository, installer, logRepository) }
     }
 }
 
