@@ -305,9 +305,10 @@ fun SettingsScreen(repository: LauncherDataRepository) {
         Text("ДАЛЬНОСТЬ ПРОРИСОВКИ · ${settings.renderDistance}", color = Color.White, fontSize = 13.sp)
         Slider(value = settings.renderDistance.toFloat(), onValueChange = { settings = settings.copy(renderDistance = it.toInt()) },
             valueRange = 2f..24f, steps = 21)
-        SettingChoice("Язык", settings.language, listOf("Русский", "English")) {
+        SettingChoice("Язык", settings.language, listOf("Русский")) {
             settings = settings.copy(language = it)
         }
+        Text("Дополнительные переводы интерфейса ещё не подключены.", color = LibraryMuted, fontSize = 10.sp)
         Spacer(Modifier.weight(1f))
         Row(verticalAlignment = Alignment.CenterVertically) {
             if (saved) Text("Сохранено", color = Color(0xFF9FE0B0), fontSize = 12.sp)
