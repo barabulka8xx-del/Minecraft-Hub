@@ -173,7 +173,7 @@ fun WorldsScreen(repository: LauncherDataRepository) {
 }
 
 @Composable
-fun ModsScreen(repository: LauncherDataRepository) {
+fun ModsScreen(repository: LauncherDataRepository, modrinthRepository: ModrinthRepository, selectedVersion: String?) {
     var mods by remember { mutableStateOf(emptyList<LocalGameItem>()) }
     var resources by remember { mutableStateOf(emptyList<LocalGameItem>()) }
     var shaders by remember { mutableStateOf(emptyList<LocalGameItem>()) }
@@ -203,43 +203,49 @@ fun ModsScreen(repository: LauncherDataRepository) {
                 Text("Контент игры", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
                 Text("Моды, ресурспаки и шейдеры", color = LibraryMuted, fontSize = 12.sp)
             }
-            Button(onClick = { importLauncher.launch(arrayOf("*/*")) },
-                colors = ButtonDefaults.buttonColors(containerColor = LibraryAccent)) {
-                Icon(Icons.Default.FileOpen, null); Spacer(Modifier.width(5.dp)); Text("Импорт")
+            if (tab != "Каталог") {
+                Button(onClick = { importLauncher.launch(arrayOf("*/*")) },
+                    colors = ButtonDefaults.buttonColors(containerColor = LibraryAccent)) {
+                    Icon(Icons.Default.FileOpen, null); Spacer(Modifier.width(5.dp)); Text("Импорт")
+                }
             }
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            listOf("Моды", "Ресурспаки", "Шейдеры").forEach { value ->
+            listOf("Моды", "Ресурспаки", "Шейдеры", "Каталог").forEach { value ->
                 FilterChip(selected = tab == value, onClick = { tab = value }, label = { Text(value) })
             }
         }
         error?.let { Text(it, color = Color(0xFFFF8B8B)) }
-        if (current.isEmpty()) EmptyLibrary("Пока ничего нет", "Добавленные сюда файлы появятся в этом списке.")
-        LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            items(current, key = { it.file.absolutePath }) { item ->
-                Row(Modifier.fillMaxWidth().background(Color(0x88232635), RoundedCornerShape(9.dp)).padding(10.dp),
-                    verticalAlignment = Alignment.CenterVertically) {
-                    Icon(if (item.isDirectory) Icons.Default.Folder else Icons.Default.Extension, null, tint = LibraryAccent)
-                    Spacer(Modifier.width(9.dp))
-                    Column(Modifier.weight(1f)) {
-                        Text(item.name, color = Color.White, fontSize = 13.sp)
-                        Text("${if (item.enabled) "Активен" else "Отключён"} · ${formatBytes(item.sizeBytes)}",
-                            color = LibraryMuted, fontSize = 10.sp)
-                    }
-                    if (tab == "Моды" && !item.isDirectory) {
-                        Switch(checked = item.enabled, onCheckedChange = { enabled ->
-                            scope.launch {
-                                try { mods = repository.setModEnabled(item, enabled) }
-                                catch (e: Exception) { error = e.message }
-                            }
-                        })
+        if (tab == "Каталог") {
+            ModrinthCatalogScreen(modrinthRepository, selectedVersion)
+        } else {
+            if (current.isEmpty()) EmptyLibrary("Пока ничего нет", "Добавленные сюда файлы появятся в этом списке.")
+            LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                items(current, key = { it.file.absolutePath }) { item ->
+                    Row(Modifier.fillMaxWidth().background(Color(0x88232635), RoundedCornerShape(9.dp)).padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically) {
+                        Icon(if (item.isDirectory) Icons.Default.Folder else Icons.Default.Extension, null, tint = LibraryAccent)
+                        Spacer(Modifier.width(9.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(item.name, color = Color.White, fontSize = 13.sp)
+                            Text("\${if (item.enabled) "Активен" else "Отключён"} · \${formatBytes(item.sizeBytes)}",
+                                color = LibraryMuted, fontSize = 10.sp)
+                        }
+                        if (tab == "Моды" && !item.isDirectory) {
+                            Switch(checked = item.enabled, onCheckedChange = { enabled ->
+                                scope.launch {
+                                    try { mods = repository.setModEnabled(item, enabled) }
+                                    catch (e: Exception) { error = e.message }
+                                }
+                            })
+                        }
                     }
                 }
             }
+            Text("Импорт копирует выбранный файл из памяти устройства в папку приложения. Совместимость проверяй по версии Minecraft и загрузчику.",
+                color = LibraryMuted, fontSize = 10.sp)
         }
-        Text("Импорт копирует выбранный файл из памяти устройства в папку приложения. Проверка совместимости с версией и загрузчиком пока не подключена.",
-            color = LibraryMuted, fontSize = 10.sp)
     }
 }
 
