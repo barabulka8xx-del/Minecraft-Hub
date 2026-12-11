@@ -20,10 +20,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.xworldhub.launcher.data.MojangVersionRepository\nimport com.xworldhub.launcher.data.LauncherDataRepository
+import com.xworldhub.launcher.data.MojangVersionRepository
+import com.xworldhub.launcher.data.LauncherDataRepository
 import com.xworldhub.launcher.data.MinecraftInstaller
 import com.xworldhub.launcher.data.LauncherLogRepository
-import com.xworldhub.launcher.ui.VersionsScreen\nimport com.xworldhub.launcher.ui.ProfilesScreen\nimport com.xworldhub.launcher.ui.WorldsScreen\nimport com.xworldhub.launcher.ui.ModsScreen\nimport com.xworldhub.launcher.ui.SettingsScreen
+import com.xworldhub.launcher.ui.VersionsScreen
+import com.xworldhub.launcher.ui.ProfilesScreen
+import com.xworldhub.launcher.ui.WorldsScreen
+import com.xworldhub.launcher.ui.ModsScreen
+import com.xworldhub.launcher.ui.SettingsScreen
 import com.xworldhub.launcher.ui.LogsScreen
 
 private val Accent = Color(0xFF9B55FF)
@@ -80,8 +85,12 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
                                 isAuthorized = false,
                                 onAuthorize = { showLogin = true }
                             )
-                            currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion) { selectedVersion = it }\n                            currentPage == "Миры" -> WorldsScreen(dataRepository)\n                            currentPage == "Моды" -> ModsScreen(dataRepository)\n                            currentPage == "Настройки" -> SettingsScreen(dataRepository)
-                            currentPage == "Журналы" -> LogsScreen(logRepository)\n                            currentPage == "Версии" -> VersionsScreen(
+                            currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion) { selectedVersion = it }
+                            currentPage == "Миры" -> WorldsScreen(dataRepository)
+                            currentPage == "Моды" -> ModsScreen(dataRepository)
+                            currentPage == "Настройки" -> SettingsScreen(dataRepository)
+                            currentPage == "Журналы" -> LogsScreen(logRepository)
+                            currentPage == "Версии" -> VersionsScreen(
                                 repository = repository,
                                 installer = installer,
                                 onInstalled = { id ->
