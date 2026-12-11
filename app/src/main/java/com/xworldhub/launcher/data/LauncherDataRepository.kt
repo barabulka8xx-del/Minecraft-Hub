@@ -232,6 +232,66 @@ class LauncherDataRepository(private val context: Context) {
         }
     }
 
+    suspend fun restoreBackup(backup: File): File = withContext(Dispatchers.IO) {
+        val safeBackup = backup.canonicalFile
+        require(safeBackup.parentFile == backupsDir.canonicalFile && safeBackup.isFile) {
+            "Выбранный архив не находится в папке резервных копий XworldHub."
+        }
+        val safetyBackup = createBackup()
+        val staging = File(root, ".restore-${System.currentTimeMillis()}").apply { mkdirs() }
+        var expandedBytes = 0L
+        try {
+            ZipInputStream(safeBackup.inputStream().buffered()).use { zip ->
+                var count = 0
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    count++
+                    require(count <= 50_000) { "В архиве слишком много элементов." }
+                    val relative = entry.name.replace(92.toChar(), '/')
+                    val allowed = relative == "profiles.json" || relative == "options.txt" ||
+                        relative == "servers.dat" || relative.startsWith("saves/") ||
+                        relative.startsWith("profiles/") || relative.startsWith("config/")
+                    require(allowed && !relative.startsWith("/") &&
+                        relative.split('/').none { it == ".." }) {
+                        "Архив содержит недопустимый путь: $relative"
+                    }
+                    val target = File(staging, relative).canonicalFile
+                    require(target.path.startsWith(staging.canonicalPath + File.separator)) {
+                        "Недопустимый путь в архиве."
+                    }
+                    if (entry.isDirectory) target.mkdirs()
+                    else {
+                        target.parentFile?.mkdirs()
+                        target.outputStream().buffered().use { output ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                val bytes = zip.read(buffer)
+                                if (bytes < 0) break
+                                expandedBytes += bytes
+                                require(expandedBytes <= 2L * 1024 * 1024 * 1024) {
+                                    "Распакованный архив превышает 2 ГБ."
+                                }
+                                output.write(buffer, 0, bytes)
+                            }
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            staging.walkTopDown().filter { it != staging }.forEach { source ->
+                val destination = File(root, source.relativeTo(staging).invariantSeparatorsPath)
+                if (source.isDirectory) destination.mkdirs()
+                else {
+                    destination.parentFile?.mkdirs()
+                    source.copyTo(destination, overwrite = true)
+                }
+            }
+        } finally {
+            staging.deleteRecursively()
+        }
+        safetyBackup
+    }
+
     suspend fun backups(): List<LocalGameItem> = withContext(Dispatchers.IO) {
         listItems(backupsDir, directoriesOnly = false)
     }
