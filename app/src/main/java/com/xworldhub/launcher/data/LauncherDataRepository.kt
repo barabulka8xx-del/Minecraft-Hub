@@ -164,7 +164,7 @@ class LauncherDataRepository(private val context: Context) {
         backupsDir.mkdirs()
         val output = File(backupsDir, "xworldhub-backup-${System.currentTimeMillis()}.zip")
         ZipOutputStream(FileOutputStream(output).buffered()).use { zip ->
-            listOf(savesDir, File(root, "profiles"), File(root, "config")).forEach { directory ->
+            listOf(savesDir, File(root, "profiles"), File(root, "config"), profilesFile, File(root, "options.txt"), File(root, "servers.dat")).forEach { directory ->
                 if (directory.exists()) zipDirectory(zip, directory, root)
             }
         }
