@@ -12,6 +12,7 @@ import java.io.FileOutputStream
 import java.util.UUID
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
+import java.util.zip.ZipInputStream
 
 data class LauncherProfile(
     val id: String,
@@ -161,6 +162,67 @@ class LauncherDataRepository(private val context: Context) {
             }
         }
         output
+    }
+
+    suspend fun importWorldArchive(uri: Uri): List<LocalGameItem> = withContext(Dispatchers.IO) {
+        savesDir.mkdirs()
+        val staging = File(savesDir, ".import-${System.currentTimeMillis()}").apply { mkdirs() }
+        var expandedBytes = 0L
+        var entryCount = 0
+        try {
+            val source = context.contentResolver.openInputStream(uri)
+                ?: error("Не удалось открыть ZIP-архив.")
+            ZipInputStream(source.buffered()).use { zip ->
+                while (true) {
+                    val entry = zip.nextEntry ?: break
+                    entryCount++
+                    require(entryCount <= 50_000) { "В архиве слишком много файлов." }
+                    val normalized = entry.name.replace('\\\\', '/')
+                    require(!normalized.startsWith("/") && normalized.split('/').none { it == ".." }) {
+                        "Архив содержит небезопасный путь."
+                    }
+                    val output = File(staging, normalized).canonicalFile
+                    require(output.path.startsWith(staging.canonicalPath + File.separator)) {
+                        "Архив пытается записать файл за пределами папки мира."
+                    }
+                    if (entry.isDirectory) {
+                        output.mkdirs()
+                    } else {
+                        output.parentFile?.mkdirs()
+                        output.outputStream().buffered().use { stream ->
+                            val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
+                            while (true) {
+                                val count = zip.read(buffer)
+                                if (count < 0) break
+                                expandedBytes += count
+                                require(expandedBytes <= 2L * 1024 * 1024 * 1024) {
+                                    "Размер распакованного мира превышает 2 ГБ."
+                                }
+                                stream.write(buffer, 0, count)
+                            }
+                        }
+                    }
+                    zip.closeEntry()
+                }
+            }
+            val levelFile = staging.walkTopDown().firstOrNull { it.isFile && it.name == "level.dat" }
+                ?: error("В архиве не найден level.dat. Это не похоже на папку мира Minecraft.")
+            val worldRoot = levelFile.parentFile ?: staging
+            val suggestedName = if (worldRoot == staging) "Imported-${System.currentTimeMillis()}" else worldRoot.name
+            val safeName = suggestedName.replace(Regex("[^A-Za-z0-9._ -]"), "_").take(80)
+            var destination = File(savesDir, safeName)
+            var suffix = 2
+            while (destination.exists()) {
+                destination = File(savesDir, "$safeName-$suffix")
+                suffix++
+            }
+            check(worldRoot.copyRecursively(destination, overwrite = false)) {
+                "Не удалось сохранить импортированный мир."
+            }
+            worlds()
+        } finally {
+            staging.deleteRecursively()
+        }
     }
 
     suspend fun backups(): List<LocalGameItem> = withContext(Dispatchers.IO) {
