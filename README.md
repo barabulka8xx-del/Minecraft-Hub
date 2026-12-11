@@ -9,7 +9,7 @@ Android launcher project for Minecraft: Java Edition. The app is landscape-first
 - Library artifact and asset-index/object downloads for a selected version.
 - Installed-version list and safe removal of a version's own folder.
 - Local profiles with separate profile folders and per-profile Minecraft version selection.
-- Local worlds list, ZIP world import with path traversal protection, and ZIP backup creation.
+- Local worlds list, ZIP world import with path traversal protection, and ZIP backup creation/restoration with an automatic safety snapshot.
 - Import of mod JARs, resource packs and shader packs through Android's document picker.
 - Enable/disable mod files by renaming them with a `.disabled` suffix.
 - Modrinth mod search and compatible version download for Fabric, Forge, NeoForge and Quilt.
