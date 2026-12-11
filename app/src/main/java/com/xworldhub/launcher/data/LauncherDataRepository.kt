@@ -1,6 +1,8 @@
 package com.xworldhub.launcher.data
 
 import android.content.Context
+import android.net.Uri
+import android.provider.OpenableColumns
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONArray
@@ -93,6 +95,32 @@ class LauncherDataRepository(private val context: Context) {
 
     suspend fun shaderPacks(): List<LocalGameItem> = withContext(Dispatchers.IO) {
         listItems(shaderPacksDir, directoriesOnly = false)
+    }
+
+    suspend fun importFile(uri: Uri, category: String): List<LocalGameItem> = withContext(Dispatchers.IO) {
+        val directory = when (category) {
+            "Ресурспаки" -> resourcePacksDir
+            "Шейдеры" -> shaderPacksDir
+            else -> modsDir
+        }
+        directory.mkdirs()
+        var displayName: String? = null
+        context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) displayName = cursor.getString(0)
+        }
+        val safeName = (displayName ?: "import-${System.currentTimeMillis()}.jar")
+            .replace(Regex("[^A-Za-z0-9._ -]"), "_")
+            .take(120)
+        val destination = File(directory, safeName)
+        val temporary = File(directory, safeName + ".part")
+        context.contentResolver.openInputStream(uri)?.use { input ->
+            temporary.outputStream().buffered().use { output -> input.copyTo(output) }
+        } ?: error("Не удалось открыть выбранный файл.")
+        check(temporary.renameTo(destination) || temporary.copyTo(destination, overwrite = true).exists()) {
+            "Не удалось сохранить импортированный файл."
+        }
+        temporary.delete()
+        listItems(directory, directoriesOnly = false)
     }
 
     suspend fun setModEnabled(item: LocalGameItem, enabled: Boolean): List<LocalGameItem> =
