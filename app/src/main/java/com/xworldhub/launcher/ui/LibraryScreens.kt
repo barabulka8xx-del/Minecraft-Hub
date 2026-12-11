@@ -121,6 +121,7 @@ fun WorldsScreen(repository: LauncherDataRepository) {
     var backups by remember { mutableStateOf(emptyList<LocalGameItem>()) }
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var backupToRestore by remember { mutableStateOf<LocalGameItem?>(null) }
     val scope = rememberCoroutineScope()
     val worldImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -167,9 +168,38 @@ fun WorldsScreen(repository: LauncherDataRepository) {
         Spacer(Modifier.height(8.dp))
         Text("РЕЗЕРВНЫЕ КОПИИ · ${backups.size}", color = LibraryMuted, fontSize = 10.sp, fontWeight = FontWeight.Bold)
         LazyColumn(Modifier.heightIn(max = 115.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-            items(backups, key = { it.file.absolutePath }) { item -> LibraryFileRow(item) }
+            items(backups, key = { it.file.absolutePath }) { item ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.weight(1f)) { LibraryFileRow(item) }
+                    IconButton(enabled = !busy, onClick = { backupToRestore = item }) {
+                        Icon(Icons.Default.Restore, "Восстановить", tint = Color(0xFF9FE0B0))
+                    }
+                }
+            }
         }
-        Text("Архив включает найденные папки saves, profiles и config. Восстановление архива будет добавлено отдельно.", color = LibraryMuted, fontSize = 10.sp)
+        Text("Перед восстановлением автоматически создаётся страховочная копия текущих данных.", color = LibraryMuted, fontSize = 10.sp)
+    }
+    backupToRestore?.let { selected ->
+        AlertDialog(
+            onDismissRequest = { if (!busy) backupToRestore = null },
+            title = { Text("Восстановить резервную копию?") },
+            text = { Text("Текущие миры и конфигурации будут заменены содержимым архива. Перед этим XworldHub создаст дополнительную копию текущих данных.") },
+            confirmButton = {
+                TextButton(enabled = !busy, onClick = {
+                    busy = true
+                    scope.launch {
+                        try {
+                            val safety = repository.restoreBackup(selected.file)
+                            status = "Данные восстановлены. Страховочная копия: ${safety.name}"
+                            backupToRestore = null
+                            refresh()
+                        } catch (e: Exception) { status = e.message }
+                        finally { busy = false }
+                    }
+                }) { Text("Восстановить") }
+            },
+            dismissButton = { TextButton(enabled = !busy, onClick = { backupToRestore = null }) { Text("Отмена") } }
+        )
     }
 }
 
