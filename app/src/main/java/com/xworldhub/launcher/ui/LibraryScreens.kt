@@ -194,7 +194,7 @@ fun ModsScreen(repository: LauncherDataRepository, modrinthRepository: ModrinthR
         }
     }
     fun refresh() { scope.launch { mods = repository.mods(); resources = repository.resourcePacks(); shaders = repository.shaderPacks() } }
-    LaunchedEffect(repository) { refresh() }
+    LaunchedEffect(repository, tab) { if (tab != "Каталог") refresh() }
     val current = when (tab) { "Ресурспаки" -> resources; "Шейдеры" -> shaders; else -> mods }
 
     Column(Modifier.fillMaxSize().background(LibraryPanel, RoundedCornerShape(18.dp))
