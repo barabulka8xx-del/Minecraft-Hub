@@ -1,5 +1,8 @@
 package com.xworldhub.launcher.ui
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -146,14 +149,34 @@ fun ModsScreen(repository: LauncherDataRepository) {
     var tab by remember { mutableStateOf("Моды") }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            try {
+                when (tab) {
+                    "Ресурспаки" -> { repository.importFile(uri, tab); resources = repository.resourcePacks() }
+                    "Шейдеры" -> { repository.importFile(uri, tab); shaders = repository.shaderPacks() }
+                    else -> { repository.importFile(uri, tab); mods = repository.mods() }
+                }
+                error = null
+            } catch (e: Exception) { error = e.message }
+        }
+    }
     fun refresh() { scope.launch { mods = repository.mods(); resources = repository.resourcePacks(); shaders = repository.shaderPacks() } }
     LaunchedEffect(repository) { refresh() }
     val current = when (tab) { "Ресурспаки" -> resources; "Шейдеры" -> shaders; else -> mods }
 
     Column(Modifier.fillMaxSize().background(LibraryPanel, RoundedCornerShape(18.dp))
         .border(1.dp, Color(0x55474A59), RoundedCornerShape(18.dp)).padding(18.dp)) {
-        Text("Контент игры", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
-        Text("Файлы в локальных папках лаунчера", color = LibraryMuted, fontSize = 12.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("Контент игры", color = Color.White, fontSize = 25.sp, fontWeight = FontWeight.Bold)
+                Text("Моды, ресурспаки и шейдеры", color = LibraryMuted, fontSize = 12.sp)
+            }
+            Button(onClick = { importLauncher.launch(arrayOf("*/*")) },
+                colors = ButtonDefaults.buttonColors(containerColor = LibraryAccent)) {
+                Icon(Icons.Default.FileOpen, null); Spacer(Modifier.width(5.dp)); Text("Импорт")
+            }
+        }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
             listOf("Моды", "Ресурспаки", "Шейдеры").forEach { value ->
@@ -184,7 +207,7 @@ fun ModsScreen(repository: LauncherDataRepository) {
                 }
             }
         }
-        Text("Помести файлы в приватные папки приложения: minecraft/mods, resourcepacks или shaderpacks. Импорт из Downloads/SAF и проверка совместимости ещё впереди.",
+        Text("Импорт копирует выбранный файл из памяти устройства в папку приложения. Проверка совместимости с версией и загрузчиком пока не подключена.",
             color = LibraryMuted, fontSize = 10.sp)
     }
 }
