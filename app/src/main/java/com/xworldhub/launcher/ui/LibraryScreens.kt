@@ -230,7 +230,7 @@ fun ModsScreen(repository: LauncherDataRepository, modrinthRepository: ModrinthR
                         Spacer(Modifier.width(9.dp))
                         Column(Modifier.weight(1f)) {
                             Text(item.name, color = Color.White, fontSize = 13.sp)
-                            Text("\${if (item.enabled) "Активен" else "Отключён"} · \${formatBytes(item.sizeBytes)}",
+                            Text("${if (item.enabled) "Активен" else "Отключён"} · ${formatBytes(item.sizeBytes)}",
                                 color = LibraryMuted, fontSize = 10.sp)
                         }
                         if (tab == "Моды" && !item.isDirectory) {
