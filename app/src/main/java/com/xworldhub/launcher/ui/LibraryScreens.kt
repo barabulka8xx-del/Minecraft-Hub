@@ -28,13 +28,14 @@ private val LibraryPanel = Color(0xD90B0C16)
 private val LibraryMuted = Color(0xFFAAA8B8)
 
 @Composable
-fun ProfilesScreen(repository: LauncherDataRepository, selectedVersion: String?, onSelectVersion: (String) -> Unit) {
+fun ProfilesScreen(repository: LauncherDataRepository, selectedVersion: String?, availableVersions: List<String>, onSelectVersion: (String) -> Unit) {
     val scope = rememberCoroutineScope()
     var profiles by remember { mutableStateOf(emptyList<LauncherProfile>()) }
     var name by remember { mutableStateOf("") }
     var showCreate by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
+    var expandedProfileId by remember { mutableStateOf<String?>(null) }
 
     fun refresh() { scope.launch { profiles = repository.profiles() } }
     LaunchedEffect(repository) { refresh() }
@@ -62,9 +63,25 @@ fun ProfilesScreen(repository: LauncherDataRepository, selectedVersion: String?,
                         Text("Версия: ${profile.versionId.ifBlank { "не выбрана" }}", color = LibraryMuted, fontSize = 11.sp)
                         Text("Папка: ${profile.gameDirectory}", color = LibraryMuted, fontSize = 10.sp)
                     }
+                    Box {
+                        TextButton(onClick = { expandedProfileId = profile.id }) { Text("Версия") }
+                        DropdownMenu(expanded = expandedProfileId == profile.id,
+                            onDismissRequest = { expandedProfileId = null }) {
+                            availableVersions.forEach { version ->
+                                DropdownMenuItem(text = { Text(version) }, onClick = {
+                                    expandedProfileId = null
+                                    scope.launch {
+                                        repository.updateProfileVersion(profile.id, version)
+                                        onSelectVersion(version)
+                                        refresh()
+                                    }
+                                })
+                            }
+                        }
+                    }
                     TextButton(onClick = {
                         if (profile.versionId.isNotBlank()) onSelectVersion(profile.versionId)
-                    }) { Text("Выбрать") }
+                    }) { Text("Активировать") }
                     IconButton(onClick = { scope.launch { repository.deleteProfile(profile.id); refresh() } }) {
                         Icon(Icons.Default.DeleteOutline, "Удалить", tint = Color(0xFFFF8B8B))
                     }
