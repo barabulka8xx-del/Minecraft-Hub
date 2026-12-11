@@ -11,6 +11,7 @@ import java.net.URL
 import java.net.URLEncoder
 import java.nio.charset.StandardCharsets
 import java.security.MessageDigest
+import java.util.zip.ZipInputStream
 
 data class ModrinthProject(
     val id: String,
@@ -45,6 +46,105 @@ class ModrinthRepository(context: Context) {
                 ))
             }
         }
+    }
+
+    suspend fun searchModpacks(query: String): List<ModrinthProject> = withContext(Dispatchers.IO) {
+        require(query.isNotBlank()) { "Введи название сборки для поиска." }
+        val encodedQuery = URLEncoder.encode(query.trim(), StandardCharsets.UTF_8.name())
+        val facets = URLEncoder.encode("[[\"project_type:modpack\"]]", StandardCharsets.UTF_8.name())
+        val json = JSONObject(readText("https://api.modrinth.com/v2/search?query=$encodedQuery&facets=$facets&limit=30"))
+        val hits = json.getJSONArray("hits")
+        buildList {
+            for (i in 0 until hits.length()) {
+                val item = hits.getJSONObject(i)
+                add(ModrinthProject(
+                    id = item.getString("project_id"),
+                    slug = item.optString("slug"),
+                    title = item.optString("title", item.optString("slug")),
+                    description = item.optString("description"),
+                    downloads = item.optLong("downloads"),
+                    iconUrl = item.optString("icon_url")
+                ))
+            }
+        }
+    }
+
+    suspend fun downloadModpack(project: ModrinthProject, gameVersion: String): File = withContext(Dispatchers.IO) {
+        require(gameVersion.isNotBlank()) { "Выбери версию Minecraft перед установкой сборки." }
+        val versionsParam = URLEncoder.encode(JSONArray().put(gameVersion).toString(), StandardCharsets.UTF_8.name())
+        val versions = JSONArray(readText(
+            "https://api.modrinth.com/v2/project/${project.id}/version?game_versions=$versionsParam"
+        ))
+        require(versions.length() > 0) { "Для этой версии Minecraft сборка не найдена." }
+        val version = versions.getJSONObject(0)
+        val files = version.getJSONArray("files")
+        val mrpack = (0 until files.length()).map { files.getJSONObject(it) }
+            .firstOrNull { it.optString("filename").endsWith(".mrpack", true) }
+            ?: error("У сборки нет файла .mrpack.")
+        val archive = File(modsDirectory, "${project.slug}.mrpack")
+        modsDirectory.mkdirs()
+        download(mrpack.getString("url"), archive)
+        val packRoot = File(File(contextFilesRoot(), "modpacks"), project.slug).apply { mkdirs() }
+        val manifestBytes = java.io.ByteArrayOutputStream()
+        ZipInputStream(archive.inputStream().buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name == "modrinth.index.json") zip.copyTo(manifestBytes)
+                zip.closeEntry()
+            }
+        }
+        require(manifestBytes.size() > 0) { "В .mrpack отсутствует modrinth.index.json." }
+        val manifest = JSONObject(manifestBytes.toString(Charsets.UTF_8.name()))
+        val packFiles = manifest.optJSONArray("files") ?: JSONArray()
+        for (i in 0 until packFiles.length()) {
+            val item = packFiles.getJSONObject(i)
+            if (item.optJSONObject("env")?.optString("client") == "unsupported") continue
+            val path = item.getString("path")
+            val target = safePackFile(packRoot, path)
+            val urls = item.optJSONArray("downloads") ?: JSONArray()
+            if (urls.length() == 0) continue
+            val url = urls.getString(0)
+            val temporary = File(target.parentFile, target.name + ".part")
+            target.parentFile?.mkdirs()
+            download(url, temporary)
+            val expected = item.optJSONObject("hashes")?.optString("sha1")
+            if (!expected.isNullOrBlank()) require(sha1(temporary).equals(expected, true)) {
+                "Проверка SHA-1 не пройдена: ${target.name}"
+            }
+            if (target.exists()) target.delete()
+            check(temporary.renameTo(target)) { "Не удалось сохранить ${target.name}" }
+        }
+        ZipInputStream(archive.inputStream().buffered()).use { zip ->
+            while (true) {
+                val entry = zip.nextEntry ?: break
+                if (entry.name.startsWith("overrides/")) {
+                    val relative = entry.name.removePrefix("overrides/")
+                    if (relative.isNotBlank()) {
+                        val target = safePackFile(packRoot, relative)
+                        if (entry.isDirectory) target.mkdirs()
+                        else {
+                            target.parentFile?.mkdirs()
+                            target.outputStream().buffered().use { output -> zip.copyTo(output) }
+                        }
+                    }
+                }
+                zip.closeEntry()
+            }
+        }
+        archive.delete()
+        packRoot
+    }
+
+    private fun contextFilesRoot(): File = modsDirectory.parentFile ?: modsDirectory
+
+    private fun safePackFile(root: File, relative: String): File {
+        require(!relative.startsWith("/") && relative.split('/').none { it == ".." }) {
+            "Сборка содержит небезопасный путь."
+        }
+        val base = root.canonicalFile
+        val target = File(base, relative).canonicalFile
+        require(target.path.startsWith(base.path + File.separator)) { "Недопустимый путь файла сборки." }
+        return target
     }
 
     suspend fun downloadLatestCompatible(
