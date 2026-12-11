@@ -177,7 +177,7 @@ class LauncherDataRepository(private val context: Context) {
                     val entry = zip.nextEntry ?: break
                     entryCount++
                     require(entryCount <= 50_000) { "В архиве слишком много файлов." }
-                    val normalized = entry.name.replace('\\\\', '/')
+                    val normalized = entry.name.replace(92.toChar(), '/')
                     require(!normalized.startsWith("/") && normalized.split('/').none { it == ".." }) {
                         "Архив содержит небезопасный путь."
                     }
