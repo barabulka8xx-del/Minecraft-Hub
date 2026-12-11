@@ -94,7 +94,7 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
                                 isAuthorized = false,
                                 onAuthorize = { showLogin = true }
                             )
-                            currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion) { selectedVersion = it }
+                            currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion, installedVersions) { selectedVersion = it }
                             currentPage == "Миры" -> WorldsScreen(dataRepository)
                             currentPage == "Моды" -> ModsScreen(dataRepository)
                             currentPage == "Настройки" -> SettingsScreen(dataRepository)
