@@ -221,10 +221,10 @@ private fun LoginScreen(onBack: () -> Unit) {
         Text("Войди через Microsoft, чтобы играть\nв Minecraft Java Edition.",
             color = TextMuted, fontSize = 15.sp, textAlign = TextAlign.Center)
         Spacer(Modifier.height(24.dp))
-        Button(onClick = { }, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1769AA))) {
+        Button(onClick = { }, enabled = false, colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1769AA))) {
             Icon(Icons.Default.AccountCircle, null)
             Spacer(Modifier.width(9.dp))
-            Text("Войти через Microsoft")
+            Text("Microsoft OAuth не настроен")
         }
         Spacer(Modifier.height(12.dp))
         TextButton(onClick = onBack) { Text("Назад", color = TextMuted) }
