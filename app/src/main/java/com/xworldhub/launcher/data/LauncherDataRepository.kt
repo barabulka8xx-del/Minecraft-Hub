@@ -76,6 +76,13 @@ class LauncherDataRepository(private val context: Context) {
         profile
     }
 
+    suspend fun updateProfileVersion(id: String, versionId: String) = withContext(Dispatchers.IO) {
+        val updated = profiles().map { profile ->
+            if (profile.id == id) profile.copy(versionId = versionId) else profile
+        }
+        saveProfiles(updated)
+    }
+
     suspend fun deleteProfile(id: String) = withContext(Dispatchers.IO) {
         val current = profiles().filterNot { it.id == id }
         saveProfiles(current)
