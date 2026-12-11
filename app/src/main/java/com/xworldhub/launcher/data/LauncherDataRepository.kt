@@ -164,7 +164,7 @@ class LauncherDataRepository(private val context: Context) {
         backupsDir.mkdirs()
         val output = File(backupsDir, "xworldhub-backup-${System.currentTimeMillis()}.zip")
         ZipOutputStream(FileOutputStream(output).buffered()).use { zip ->
-            listOf(savesDir, File(root, "profiles"), File(root, "config"), profilesFile, File(root, "options.txt"), File(root, "servers.dat")).forEach { directory ->
+            listOf(savesDir, File(root, "profiles"), File(root, "config"), modsDir, resourcePacksDir, shaderPacksDir, File(root, "modpacks"), profilesFile, File(root, "options.txt"), File(root, "servers.dat")).forEach { directory ->
                 if (directory.exists()) zipDirectory(zip, directory, root)
             }
         }
@@ -250,7 +250,7 @@ class LauncherDataRepository(private val context: Context) {
                     val relative = entry.name.replace(92.toChar(), '/')
                     val allowed = relative == "profiles.json" || relative == "options.txt" ||
                         relative == "servers.dat" || relative.startsWith("saves/") ||
-                        relative.startsWith("profiles/") || relative.startsWith("config/")
+                        relative.startsWith("profiles/") || relative.startsWith("config/") || relative.startsWith("mods/") || relative.startsWith("resourcepacks/") || relative.startsWith("shaderpacks/") || relative.startsWith("modpacks/")
                     require(allowed && !relative.startsWith("/") &&
                         relative.split('/').none { it == ".." }) {
                         "Архив содержит недопустимый путь: $relative"
