@@ -104,6 +104,17 @@ fun WorldsScreen(repository: LauncherDataRepository) {
     var status by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val worldImportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                repository.importWorldArchive(uri)
+                status = "Мир импортирован."
+                refresh()
+            } catch (e: Exception) { status = e.message }
+            finally { busy = false }
+        }
+    }
     fun refresh() { scope.launch { worlds = repository.worlds(); backups = repository.backups() } }
     LaunchedEffect(repository) { refresh() }
 
@@ -113,6 +124,9 @@ fun WorldsScreen(repository: LauncherDataRepository) {
             Column(Modifier.weight(1f)) {
                 Text("Миры и резервные копии", color = Color.White, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Text("Локальная библиотека XworldHub", color = LibraryMuted, fontSize = 12.sp)
+            }
+            OutlinedButton(enabled = !busy, onClick = { worldImportLauncher.launch(arrayOf("application/zip", "application/x-zip-compressed")) }) {
+                Icon(Icons.Default.FolderOpen, null); Spacer(Modifier.width(5.dp)); Text("Импорт мира")
             }
             Button(enabled = !busy, onClick = {
                 busy = true
