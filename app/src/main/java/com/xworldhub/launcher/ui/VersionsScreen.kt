@@ -20,6 +20,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xworldhub.launcher.data.MinecraftVersion
 import com.xworldhub.launcher.data.MojangVersionRepository
+import com.xworldhub.launcher.data.MinecraftInstaller
+import com.xworldhub.launcher.data.InstallProgress
 import com.xworldhub.launcher.data.VersionDownloadProgress
 import kotlinx.coroutines.launch
 
@@ -30,6 +32,7 @@ private val VersionMuted = Color(0xFFAAA8B8)
 @Composable
 fun VersionsScreen(
     repository: MojangVersionRepository,
+    installer: MinecraftInstaller,
     onInstalled: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
@@ -42,6 +45,7 @@ fun VersionsScreen(
     var progress by remember { mutableStateOf(VersionDownloadProgress(0, 0)) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+    var installProgress by remember { mutableStateOf(InstallProgress("", 0, 0)) }
 
     fun refresh() {
         scope.launch {
@@ -124,14 +128,15 @@ fun VersionsScreen(
         }
         message?.let { Text(it, color = Color(0xFF9FE0B0), fontSize = 12.sp) }
         if (downloading != null) {
-            Text("Загрузка Minecraft $downloading", color = Color.White, fontSize = 13.sp)
+            Text("Установка Minecraft $downloading · ${installProgress.phase.ifBlank { "Клиентский JAR" }}", color = Color.White, fontSize = 13.sp)
             LinearProgressIndicator(
-                progress = { progress.fraction.coerceIn(0f, 1f) },
+                progress = { if (installProgress.phase.isNotBlank()) installProgress.fraction.coerceIn(0f, 1f) else progress.fraction.coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth(),
                 color = VersionAccent
             )
             Text(
-                if (progress.total > 0) "${progress.downloaded / 1_048_576} / ${progress.total / 1_048_576} МБ"
+                if (installProgress.phase.isNotBlank()) "${installProgress.completed} / ${installProgress.total} файлов"
+                else if (progress.total > 0) "${progress.downloaded / 1_048_576} / ${progress.total / 1_048_576} МБ"
                 else "Загружено ${progress.downloaded / 1_048_576} МБ",
                 color = VersionMuted,
                 fontSize = 11.sp
@@ -155,8 +160,10 @@ fun VersionsScreen(
                             scope.launch {
                                 try {
                                     repository.downloadClient(version) { progress = it }
+                                    installProgress = InstallProgress("Подготовка", 0, 0)
+                                    val report = installer.installLibrariesAndAssets(version.id) { installProgress = it }
                                     installed = installed + version.id
-                                    message = "Клиентский JAR и метаданные сохранены. Для запуска ещё нужны библиотеки, assets и Java runtime."
+                                    message = "Загружены библиотеки: ${report.librariesDownloaded}, ресурсов: ${report.assetsDownloaded}. Для запуска ещё нужен совместимый Java runtime и настройка нативных библиотек."
                                     onInstalled(version.id)
                                 } catch (failure: Exception) {
                                     error = failure.message ?: "Ошибка загрузки"
