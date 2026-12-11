@@ -80,7 +80,7 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
         )) {
             Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.48f)))
             Column(Modifier.fillMaxSize()) {
-                Header()
+                Header(onSettings = { currentPage = "Настройки" })
                 Row(Modifier.weight(1f).fillMaxWidth()) {
                     Sidebar(selected = currentPage, onSelect = {
                         currentPage = it
@@ -128,7 +128,7 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
 }
 
 @Composable
-private fun Header() {
+private fun Header(onSettings: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().height(65.dp).background(Color(0xCC080912))
             .padding(horizontal = 22.dp),
@@ -147,9 +147,8 @@ private fun Header() {
             Text("MINECRAFT JAVA LAUNCHER", color = TextMuted, fontSize = 9.sp, letterSpacing = 1.5.sp)
         }
         Spacer(Modifier.weight(1f))
-        Icon(Icons.Default.NotificationsNone, "Уведомления", tint = TextMuted, modifier = Modifier.size(25.dp))
-        Spacer(Modifier.width(22.dp))
-        Icon(Icons.Default.Settings, "Настройки", tint = TextMuted, modifier = Modifier.size(25.dp))
+        Icon(Icons.Default.Settings, "Настройки", tint = TextMuted,
+            modifier = Modifier.size(25.dp).clickable { onSettings() })
     }
 }
 
