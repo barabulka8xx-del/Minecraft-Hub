@@ -155,7 +155,8 @@ private fun Sidebar(selected: String, onSelect: (String) -> Unit) {
         "Миры" to Icons.Default.Public,
         "Моды" to Icons.Default.Extension,
         "Версии" to Icons.Default.ViewInAr,
-        "Настройки" to Icons.Default.Settings
+        "Настройки" to Icons.Default.Settings,
+        "Журналы" to Icons.Default.Terminal
     )
     Column(
         Modifier.width(175.dp).fillMaxHeight().background(Color(0xD9080912)).padding(10.dp),
