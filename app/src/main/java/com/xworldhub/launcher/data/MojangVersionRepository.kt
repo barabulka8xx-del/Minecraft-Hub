@@ -59,6 +59,13 @@ class MojangVersionRepository(private val context: Context) {
      * This is not a complete game installation: libraries, assets and runtime
      * still need to be resolved before the game can be launched.
      */
+    suspend fun deleteVersion(versionId: String) = withContext(Dispatchers.IO) {
+        require(versionId.matches(Regex("[A-Za-z0-9._-]+"))) { "Недопустимый идентификатор версии." }
+        val directory = File(root, versionId).canonicalFile
+        require(directory.parentFile == root.canonicalFile) { "Недопустимая папка версии." }
+        if (directory.exists()) check(directory.deleteRecursively()) { "Не удалось удалить версию." }
+    }
+
     suspend fun downloadClient(
         version: MinecraftVersion,
         onProgress: (VersionDownloadProgress) -> Unit
