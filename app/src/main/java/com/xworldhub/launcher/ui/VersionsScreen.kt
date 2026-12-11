@@ -10,6 +10,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
+import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -33,7 +34,8 @@ private val VersionMuted = Color(0xFFAAA8B8)
 fun VersionsScreen(
     repository: MojangVersionRepository,
     installer: MinecraftInstaller,
-    onInstalled: (String) -> Unit
+    onInstalled: (String) -> Unit,
+    onRemoved: (String) -> Unit
 ) {
     val scope = rememberCoroutineScope()
     var versions by remember { mutableStateOf<List<MinecraftVersion>>(emptyList()) }
@@ -190,7 +192,21 @@ fun VersionsScreen(
                         )
                     }
                     if (isInstalled) {
-                        Text("Загружена", color = Color(0xFF9FE0B0), fontSize = 11.sp)
+                        Text("Установлена", color = Color(0xFF9FE0B0), fontSize = 11.sp)
+                        IconButton(onClick = {
+                            scope.launch {
+                                try {
+                                    repository.deleteVersion(version.id)
+                                    installed = installed - version.id
+                                    onRemoved(version.id)
+                                    message = "Файлы версии ${version.id} удалены. Общие библиотеки и ресурсы сохранены."
+                                } catch (failure: Exception) {
+                                    error = failure.message
+                                }
+                            }
+                        }, enabled = downloading == null) {
+                            Icon(Icons.Default.DeleteOutline, "Удалить версию", tint = Color(0xFFFF8B8B))
+                        }
                     } else {
                         Icon(Icons.Default.CloudDownload, null, tint = VersionAccent)
                     }
