@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xworldhub.launcher.data.MojangVersionRepository\nimport com.xworldhub.launcher.data.LauncherDataRepository
+import com.xworldhub.launcher.data.MinecraftInstaller
 import com.xworldhub.launcher.ui.VersionsScreen\nimport com.xworldhub.launcher.ui.ProfilesScreen\nimport com.xworldhub.launcher.ui.WorldsScreen\nimport com.xworldhub.launcher.ui.ModsScreen\nimport com.xworldhub.launcher.ui.SettingsScreen
 
 private val Accent = Color(0xFF9B55FF)
@@ -37,7 +38,7 @@ class MainActivity : ComponentActivity() {
 }
 
 @Composable
-fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDataRepository) {
+fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDataRepository, installer: MinecraftInstaller) {
     var currentPage by remember { mutableStateOf("Главная") }
     var showLogin by remember { mutableStateOf(false) }
     var selectedVersion by remember { mutableStateOf<String?>(null) }
@@ -79,6 +80,7 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
                             )
                             currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion) { selectedVersion = it }\n                            currentPage == "Миры" -> WorldsScreen(dataRepository)\n                            currentPage == "Моды" -> ModsScreen(dataRepository)\n                            currentPage == "Настройки" -> SettingsScreen(dataRepository)\n                            currentPage == "Версии" -> VersionsScreen(
                                 repository = repository,
+                                installer = installer,
                                 onInstalled = { id ->
                                     installedVersions = (installedVersions + id).distinct()
                                     selectedVersion = id
