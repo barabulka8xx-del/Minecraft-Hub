@@ -24,6 +24,7 @@ import com.xworldhub.launcher.data.MojangVersionRepository
 import com.xworldhub.launcher.data.LauncherDataRepository
 import com.xworldhub.launcher.data.MinecraftInstaller
 import com.xworldhub.launcher.data.LauncherLogRepository
+import com.xworldhub.launcher.data.ModrinthRepository
 import com.xworldhub.launcher.ui.VersionsScreen
 import com.xworldhub.launcher.ui.ProfilesScreen
 import com.xworldhub.launcher.ui.WorldsScreen
@@ -42,6 +43,7 @@ class MainActivity : ComponentActivity() {
         val repository = MojangVersionRepository(applicationContext)
         val dataRepository = LauncherDataRepository(applicationContext)
         val installer = MinecraftInstaller(applicationContext)
+        val modrinthRepository = ModrinthRepository(applicationContext)
         val logRepository = LauncherLogRepository(applicationContext)
         val previousHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
@@ -49,12 +51,12 @@ class MainActivity : ComponentActivity() {
             previousHandler?.uncaughtException(thread, throwable)
         }
         logRepository.write("XworldHub started")
-        setContent { XworldHubApp(repository, dataRepository, installer, logRepository) }
+        setContent { XworldHubApp(repository, dataRepository, installer, logRepository, modrinthRepository) }
     }
 }
 
 @Composable
-fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDataRepository, installer: MinecraftInstaller, logRepository: LauncherLogRepository) {
+fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDataRepository, installer: MinecraftInstaller, logRepository: LauncherLogRepository, modrinthRepository: ModrinthRepository) {
     var currentPage by remember { mutableStateOf("Главная") }
     var showLogin by remember { mutableStateOf(false) }
     var selectedVersion by remember { mutableStateOf<String?>(null) }
@@ -96,7 +98,7 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
                             )
                             currentPage == "Профили" -> ProfilesScreen(dataRepository, selectedVersion, installedVersions) { selectedVersion = it }
                             currentPage == "Миры" -> WorldsScreen(dataRepository)
-                            currentPage == "Моды" -> ModsScreen(dataRepository)
+                            currentPage == "Моды" -> ModsScreen(dataRepository, modrinthRepository, selectedVersion)
                             currentPage == "Настройки" -> SettingsScreen(dataRepository)
                             currentPage == "Журналы" -> LogsScreen(logRepository)
                             currentPage == "Версии" -> VersionsScreen(
