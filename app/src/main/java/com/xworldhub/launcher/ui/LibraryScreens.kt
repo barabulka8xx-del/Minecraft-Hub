@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.xworldhub.launcher.data.*
+import com.xworldhub.launcher.data.ModrinthRepository
 import kotlinx.coroutines.launch
 import java.io.File
 
