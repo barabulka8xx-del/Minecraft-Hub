@@ -105,6 +105,10 @@ fun XworldHubApp(repository: MojangVersionRepository, dataRepository: LauncherDa
                                 onInstalled = { id ->
                                     installedVersions = (installedVersions + id).distinct()
                                     selectedVersion = id
+                                },
+                                onRemoved = { id ->
+                                    installedVersions = installedVersions - id
+                                    if (selectedVersion == id) selectedVersion = installedVersions.firstOrNull()
                                 }
                             )
                             else -> SectionScreen(currentPage)
